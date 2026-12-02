@@ -1,0 +1,193 @@
+// Server Tip Calc: shared code for the three pages.
+// Everything stays in this browser (localStorage). Nothing is sent anywhere.
+// Settings that may change are at the top (R22).
+var APP = {
+  name: "Server Tip Calc",          // display name; also in the three index.html files and the manifest
+  key: "stc.v1",                    // storage key: NEVER change it, even if the site is renamed (visitors would lose their log)
+  kind: "tip-log",                  // fixed tag of backup files, independent of the display name
+  format: 2,                        // data format; bump it and add a step in migrate() when the shape changes
+  remindDays: 7,                    // backup reminder after this many days...
+  remindShifts: 10,                 // ...or this many shifts changed since the last backup
+  maxFile: 5000000,                 // biggest backup file accepted, in bytes
+  fileStem: "server-tip-log"        // backup file name start
+};
+var BASES_OK = ["sales", "alc", "tips"];
+
+function blankData() { return { version: APP.format, shifts: [], deleted: [], rules: null, rulesEdited: false, settings: { weekStart: 0, wage: "" }, lastBackup: null, sinceBackup: 0, firstUnsaved: null, inviteHidden: false, draft: null }; }
+
+// Brings data of any older format up to the current one, step by step.
+function migrate(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
+  var v = +d.version || +d.format || 1;
+  if (v < 2) { // format 1 -> 2: shifts get "updated", deleted ids are kept
+    (Array.isArray(d.shifts) ? d.shifts : []).forEach(function (s) { if (s && !s.updated) s.updated = 0; });
+    if (!Array.isArray(d.deleted)) d.deleted = [];
+  }
+  var b = blankData(); for (var k in b) if (!(k in d)) d[k] = b[k];
+  d.version = APP.format;
+  d.shifts = (Array.isArray(d.shifts) ? d.shifts : []).map(cleanShift).filter(Boolean);
+  d.deleted = (Array.isArray(d.deleted) ? d.deleted : []).map(String).slice(-5000);
+  d.rules = d.rules === null ? null : cleanRules(d.rules);
+  d.settings = cleanSettings(d.settings, blankData().settings);
+  return d;
+}
+
+var Store = (function () {
+  var mem = null, ok = true;
+  function load() {
+    if (mem) return mem;
+    var raw = null;
+    try { raw = localStorage.getItem(APP.key); } catch (e) { ok = false; }
+    try { mem = raw ? JSON.parse(raw) : blankData(); }
+    catch (e) { try { localStorage.setItem(APP.key + ".corrupt", raw); } catch (e2) {} mem = blankData(); }
+    mem = migrate(mem);
+    return mem;
+  }
+  function save() {
+    try { localStorage.setItem(APP.key, JSON.stringify(mem)); ok = true; return true; }
+    catch (e) { ok = false; return false; }
+  }
+  return { get: load, save: save, works: function () { load(); return ok; } };
+})();
+
+// Reads "12.50", "12,50" (decimal comma), "1,200.50" and "$12". Never returns NaN.
+function num(v) {
+  var s = String(v == null ? "" : v).replace(/[$\s]/g, "");
+  if (/^-?\d+,\d{1,2}$/.test(s)) s = s.replace(",", "."); else s = s.replace(/,/g, "");
+  var n = parseFloat(s); return isFinite(n) ? n : 0;
+}
+function pos(v) { return Math.max(0, num(v)); }
+function cents(n) { return Math.round(n * 100) / 100; }
+function money(n) { return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function pct(n) { return (Math.round(n * 10) / 10) + "%"; }
+function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function validDay(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; var d = parseDay(s); return d.getFullYear() === +s.slice(0, 4) && d.getMonth() + 1 === +s.slice(5, 7) && d.getDate() === +s.slice(8, 10); }
+function parseDay(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function daysBetween(a, b) { return Math.floor((b - a) / 86400000); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function cleanShift(s) {
+  if (!s || typeof s !== "object" || !s.id || !validDay(String(s.date || "").slice(0, 10))) return null;
+  return { id: String(s.id).slice(0, 40), date: String(s.date).slice(0, 10), hours: Math.min(pos(s.hours), 24), cash: pos(s.cash), card: pos(s.card), tipout: pos(s.tipout), wage: pos(s.wage), sales: pos(s.sales), note: String(s.note || "").slice(0, 200), updated: +s.updated || 0 };
+}
+function cleanRules(r) {
+  if (!Array.isArray(r)) return null;
+  return r.slice(0, 20).filter(function (x) { return x && typeof x === "object"; }).map(function (x) {
+    return { who: String(x.who || "").slice(0, 40), pct: Math.min(pos(x.pct), 100), base: BASES_OK.indexOf(x.base) >= 0 ? x.base : "tips" };
+  });
+}
+function cleanSettings(s, into) {
+  s = s && typeof s === "object" ? s : {};
+  var out = { weekStart: into.weekStart, wage: into.wage };
+  if ("weekStart" in s) out.weekStart = +s.weekStart === 1 ? 1 : 0;
+  if ("wage" in s) out.wage = pos(s.wage) || "";
+  return out;
+}
+
+// Shift maths, shared by the tracker and the calculators.
+function shiftTotals(s) {
+  var tips = num(s.cash) + num(s.card), out = num(s.tipout), net = tips - out, hours = num(s.hours), pay = num(s.wage) * hours;
+  return { tips: tips, out: out, net: net, hours: hours, pay: pay, total: pay + net, perHour: hours > 0 ? (pay + net) / hours : 0 };
+}
+
+// Mark the shift log as changed (counts towards the backup reminder). Returns false if the browser refused to save.
+function noteChange(n) {
+  var d = Store.get();
+  d.sinceBackup = (d.sinceBackup || 0) + (n || 1);
+  if (!d.firstUnsaved) d.firstUnsaved = new Date().toISOString();
+  var saved = Store.save();
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+  return saved;
+}
+
+// ---------- Backup bar, shown at the top of every page ----------
+function backupState() {
+  var d = Store.get(), now = new Date();
+  var ref = d.lastBackup || d.firstUnsaved, days = ref ? daysBetween(new Date(ref), now) : 0;
+  if (!isFinite(days)) days = 0;
+  var due = d.shifts.length > 0 && (d.sinceBackup >= APP.remindShifts || (d.sinceBackup > 0 && days >= APP.remindDays));
+  return { d: d, days: days, due: due };
+}
+function agoText(iso) {
+  var n = daysBetween(new Date(iso), new Date());
+  return !isFinite(n) ? "unknown" : n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago";
+}
+function drawBackupBar() {
+  var box = document.getElementById("backupbar"); if (!box) return;
+  var st = backupState(), d = st.d, when, why = "", label = "Back up";
+  if (!Store.works()) { when = "<b>This browser does not let the site save anything</b> (private mode, or storage full). Your shifts will not be kept."; }
+  else if (!d.shifts.length) { when = "<b>Nothing saved yet.</b> Your shifts stay on this phone."; }
+  else if (d.lastBackup) { when = "Last backup: <b>" + agoText(d.lastBackup) + "</b>"; }
+  else { when = "Last backup: <b>never</b>"; why = "Your shifts are only on this phone. A backup is a copy you can restore on a new phone."; label = "Back up now"; }
+  if (st.due) { why = d.sinceBackup + (d.sinceBackup === 1 ? " change" : " changes") + " not backed up. If this phone is lost or reset, they go with it."; label = "Back up now"; }
+  box.parentNode.className = "backupwrap" + (st.due ? " due" : "");
+  box.innerHTML = '<span class="when">' + when + (why ? '<span class="why">' + why + '</span>' : "") + "</span>" +
+    '<span class="bkbtns">' + (d.shifts.length ? '<button class="btn small" type="button" id="bkNow">' + label + '</button>' : "") +
+    '<button class="btn small ghost" type="button" id="bkRestore">Restore</button></span>' +
+    '<input type="file" id="bkFile" accept=".json,application/json" class="sr" aria-label="Choose a backup file">' +
+    '<span class="msg" id="bkMsg" role="status"></span>';
+  var b = document.getElementById("bkNow"); if (b) b.onclick = doBackup;
+  document.getElementById("bkRestore").onclick = function () { document.getElementById("bkFile").click(); };
+  document.getElementById("bkFile").onchange = function (e) { var f = e.target.files[0]; if (f) doRestore(f); e.target.value = ""; };
+}
+function bkMsg(t) { var m = document.getElementById("bkMsg"); if (m) m.textContent = t; }
+
+// Backup file contract (see REPRISE.md): { kind, format, app, exported, shifts, deleted, rules, settings }.
+function backupFile() {
+  var d = Store.get();
+  var body = JSON.stringify({ kind: APP.kind, format: APP.format, app: APP.name, exported: new Date().toISOString(), shifts: d.shifts, deleted: d.deleted, rules: d.rules, settings: d.settings }, null, 1);
+  return { name: APP.fileStem + "-" + today() + ".json", blob: new Blob([body], { type: "application/json" }) };
+}
+function markBackedUp() {
+  var d = Store.get(); d.lastBackup = new Date().toISOString(); d.sinceBackup = 0; d.firstUnsaved = null; Store.save();
+  drawBackupBar(); bkMsg("Backed up. Keep the file somewhere safe."); if (window.onStoreChange) window.onStoreChange();
+}
+function doBackup() {
+  var f = backupFile(), file = null;
+  try { file = new File([f.blob], f.name, { type: "application/json" }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: "My tip log backup" }).then(markBackedUp, function (err) {
+      if (err && err.name === "AbortError") bkMsg("Backup cancelled."); else download(f);
+    });
+  } else download(f);
+}
+function download(f) {
+  var url = URL.createObjectURL(f.blob), a = document.createElement("a");
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  markBackedUp();
+}
+// Restore merges: a shift deleted on either side stays deleted; for the same shift, the most recently edited copy wins.
+function doRestore(file) {
+  if (file.size > APP.maxFile) { bkMsg("This file is too big to be a tip log backup."); return; }
+  var r = new FileReader();
+  r.onload = function () {
+    var data;
+    try { data = JSON.parse(r.result); } catch (e) { data = null; }
+    var legacy = data && data.app === APP.name && !data.kind;
+    if (!data || typeof data !== "object" || (data.kind !== APP.kind && !legacy) || !Array.isArray(data.shifts)) { bkMsg("This file is not a backup of this tip log."); return; }
+    if (+data.format > APP.format) { bkMsg("This backup comes from a newer version of the site. Reload the page, then try again."); return; }
+    data = migrate({ version: +data.format || 1, shifts: data.shifts, deleted: data.deleted, rules: data.rules, settings: data.settings });
+    var d = Store.get(), gone = {}, byId = {}, added = 0, updated = 0, skipped = 0;
+    d.deleted.concat(data.deleted).forEach(function (id) { gone[id] = true; });
+    d.deleted = Object.keys(gone);
+    d.shifts = d.shifts.filter(function (s) { return !gone[s.id]; });
+    d.shifts.forEach(function (s, i) { byId[s.id] = i; });
+    data.shifts.forEach(function (s) {
+      if (gone[s.id]) { skipped++; return; }
+      if (!(s.id in byId)) { byId[s.id] = d.shifts.length; d.shifts.push(s); added++; }
+      else if (s.updated > d.shifts[byId[s.id]].updated) { d.shifts[byId[s.id]] = s; updated++; }
+    });
+    if (!d.rules && data.rules) d.rules = data.rules;
+    if (!d.settings.wage && data.settings.wage) d.settings.wage = data.settings.wage;
+    if (!d.lastBackup) d.lastBackup = new Date().toISOString();
+    if (!Store.save()) { bkMsg("This browser would not save the restored shifts (private mode, or storage full)."); return; }
+    drawBackupBar();
+    bkMsg(added || updated ? "Restored: " + added + (added === 1 ? " shift added" : " shifts added") + (updated ? ", " + updated + " updated" : "") + "." : "Nothing new: all these shifts were already here.");
+    if (window.onStoreChange) window.onStoreChange();
+  };
+  r.readAsText(file);
+}
+document.addEventListener("DOMContentLoaded", drawBackupBar);
