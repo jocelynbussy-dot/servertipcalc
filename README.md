@@ -1,2 +1,0 @@
-# servertipcalc
-servertipcalc.com
