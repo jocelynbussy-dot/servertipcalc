@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Tip Tracker: Log Your Tips, Tip Out and Hourly Pay</title>
+<meta name="description" content="Free tip tracker for servers and bartenders. Log each shift in seconds, see your tips by week and month and your real hourly pay. No account, no subscription, your log stays on your phone.">
+<meta name="theme-color" content="#173a2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-32.png" sizes="32x32">
+<meta name="apple-mobile-web-app-title" content="Tip Log">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<header>
+  <div class="band"><a class="brand" href="./">Server Tip Calc</a><span class="tag">For servers and bartenders</span></div>
+  <nav class="tabs"><a href="./" aria-current="page"><b>Tip log</b><span>your shifts, week, month</span></a><a href="tip-out-calculator/"><b>Tip out</b><span>what you give, what you keep</span></a><a href="hourly-wage/"><b>Hourly pay</b><span>wage plus tips, per hour</span></a></nav>
+</header>
+<div class="backupwrap"><div class="backup" id="backupbar"></div></div>
+<main>
+<h1>Server tip tracker</h1>
+<p class="lead">Log a shift in a few seconds: tips, tip out, hours. See what you made this week and this month, and what you really earn per hour. No account and no subscription: your log stays on your phone.</p>
+
+<div class="invite" id="invite" hidden>
+  <b id="inviteTitle">Add this page to your Home Screen.</b>
+  <span id="inviteHow"></span> <a href="#why-safari">Why?</a>
+  <button class="btn small ghost" type="button" id="inviteHide">Done, hide this</button>
+</div>
+
+<form class="calc" id="add" autocomplete="off">
+  <div class="step"><i>1</i><span id="formTitle">Add a shift</span></div>
+  <div class="row">
+    <div><label for="date">Date</label><input id="date" type="date" required></div>
+    <div><label for="hours">Hours worked</label><input id="hours" type="number" step="any" min="0" max="24" inputmode="decimal" placeholder="e.g. 6.5"></div>
+  </div>
+  <div class="step"><i>2</i>Tips</div>
+  <div class="row">
+    <div><label for="cash">Cash tips</label><div class="money"><input id="cash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+    <div><label for="card">Card tips</label><div class="money"><input id="card" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+  </div>
+  <label for="tipout">Tip out you paid (bar, busser, runner...)</label>
+  <div class="money"><input id="tipout" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+  <p class="hint">Not sure how much? <a href="tip-out-calculator/">Work it out with the tip out calculator</a>, then tap "Save to my tip log".</p>
+  <details class="adjust" id="more">
+    <summary>Base wage and note (optional)</summary>
+    <div class="row">
+      <div><label for="wage">Base wage per hour</label><div class="money"><input id="wage" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 2.13"></div><p class="hint">Remembered for your next shift.</p></div>
+      <div><label for="sales">Your sales (optional)</label><div class="money"><input id="sales" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+    </div>
+    <label for="note">Note</label><input id="note" type="text" maxlength="200" placeholder="Saturday double, patio">
+  </details>
+  <button class="btn big" type="submit" id="saveBtn" style="margin-top:18px">Save shift</button>
+  <button class="btn ghost small" type="button" id="cancelEdit" hidden>Cancel editing</button>
+  <p class="msg" id="formMsg" role="status"></p>
+</form>
+
+<div class="stats" id="stats"></div>
+<div class="ad-slot" data-slot="result" aria-hidden="true"></div>
+
+<h2>Your shifts</h2>
+<div id="list"></div>
+<div class="tools">
+  <button class="btn small ghost" type="button" id="csv">Export for a spreadsheet (CSV)</button>
+  <label class="sr" for="weekStart">Weeks start on</label>
+  <select id="weekStart" class="inline"><option value="0">Weeks start on Sunday</option><option value="1">Weeks start on Monday</option></select>
+</div>
+
+<h2>By week</h2>
+<div class="scroll" id="byWeek"></div>
+<h2>By month</h2>
+<div class="scroll" id="byMonth"></div>
+
+<h2>How the tip tracker works</h2>
+<p><b>Take home</b> is your base wage for the hours, plus your cash and card tips, minus the tip out you paid to the bar, bussers, runners or kitchen. <b>Per hour</b> is that take home divided by your hours. Leave the base wage empty if you only want to follow your tips.</p>
+<p>Your log is kept in this browser, on this phone. Nothing is sent to us or anyone else, and there is no account to create. The other side of that: if you clear your browser data, lose your phone or change phones, the log goes too, unless you have a backup.</p>
+
+<h2>Questions</h2>
+<p><b>How do I back up?</b> Tap "Back up" at the top. On iPhone, choose "Save to Files" (iCloud Drive keeps it if you lose the phone) or Mail it to yourself. On a computer or Android, the file goes to your downloads. The bar turns yellow after 7 days or 10 changes without a backup.</p>
+<p><b>New phone?</b> Open this site on the new phone, tap "Restore" and pick your latest backup file. Nothing on the phone is wiped: missing shifts are added, and a shift you edited keeps its latest version. A shift you deleted stays deleted.</p>
+<p id="why-safari"><b>Why does Safari delete things?</b> To protect privacy, Safari on iPhone and Mac clears what a site saved when you have not used that site during 7 days of using Safari. Home Screen apps have their own count, based on how often you open them. Opening the log after each shift and backing up now and then keeps it safe.</p>
+<p><b>Is it really free?</b> Yes. The site may show an ad below the results one day; it will never lock your history or charge a subscription.</p>
+<p><b>Can my manager see this?</b> No. Nobody can: the log never leaves your phone unless you send the backup file yourself.</p>
+<div class="ad-slot" data-slot="bottom" aria-hidden="true"></div>
+</main>
+<footer>Free tools for servers and bartenders. Figures are for your own records, not payroll or tax advice. <a href="tip-out-calculator/">Tip out calculator</a> · <a href="hourly-wage/">Hourly pay calculator</a></footer>
+
+<script src="app.js?v=3"></script>
+<script>
+var editing = null, justSaved = 0;
+function $(id) { return document.getElementById(id); }
+
+function weekKey(dateStr, start) {
+  var d = parseDay(dateStr), back = (d.getDay() - start + 7) % 7;
+  d.setDate(d.getDate() - back);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function shortDay(s) { return parseDay(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+function monthName(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }); }
+// Per hour counts only the shifts that have hours, so a shift logged without hours does not inflate it.
+function sum(list) {
+  var t = { n: 0, tips: 0, out: 0, net: 0, hours: 0, pay: 0, total: 0, timed: 0, untimed: 0 };
+  list.forEach(function (s) { var x = shiftTotals(s); t.n++; t.tips += x.tips; t.out += x.out; t.net += x.net; t.hours += x.hours; t.pay += x.pay; t.total += x.total; if (x.hours > 0) t.timed += x.total; else t.untimed++; });
+  t.perHour = t.hours > 0 ? t.timed / t.hours : 0;
+  return t;
+}
+function perHourText(t) { return t.hours ? money(t.perHour) + (t.untimed ? "*" : "") : "add hours"; }
+function statCard(title, t) {
+  return '<div class="stat"><h3>' + title + '</h3><div class="big">' + money(t.total) + '</div><small>take home, ' + t.n + (t.n === 1 ? " shift" : " shifts") + '</small><dl>' +
+    '<dt>Tips</dt><dd>' + money(t.tips) + '</dd><dt>Tip out</dt><dd>' + money(-t.out) + '</dd>' +
+    (t.pay ? '<dt>Base wage</dt><dd>' + money(t.pay) + '</dd>' : "") +
+    '<dt>Hours</dt><dd>' + (Math.round(t.hours * 100) / 100) + '</dd><dt>Per hour</dt><dd>' + perHourText(t) + '</dd></dl>' +
+    (t.untimed && t.hours ? '<small>* not counting ' + t.untimed + (t.untimed === 1 ? " shift" : " shifts") + ' without hours</small>' : "") + '</div>';
+}
+function table(groups, label) {
+  var keys = Object.keys(groups).sort().reverse();
+  if (!keys.length) return '<p class="note">Your totals appear here after your first shift.</p>';
+  return '<table><tr><th>' + label + '</th><th class="r hide-m">Shifts</th><th class="r hide-m">Tips</th><th class="r hide-m">Tip out</th><th class="r">Hours</th><th class="r">Take home</th><th class="r">Per hour</th></tr>' +
+    keys.map(function (k) { var t = sum(groups[k]); return '<tr><td>' + groups[k].label + '</td><td class="r hide-m">' + t.n + '</td><td class="r hide-m">' + money(t.tips) + '</td><td class="r hide-m">' + money(t.out) + '</td><td class="r">' + (Math.round(t.hours * 100) / 100) + '</td><td class="r"><b>' + money(t.total) + '</b></td><td class="r">' + (t.hours ? perHourText(t) : "") + '</td></tr>'; }).join("") + '</table>';
+}
+function draw() {
+  var d = Store.get(), ws = +d.settings.weekStart || 0, now = today();
+  $("weekStart").value = String(ws);
+  var shifts = d.shifts.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  var thisWeek = weekKey(now, ws), thisMonth = now.slice(0, 7);
+  $("stats").innerHTML = statCard("This week", sum(shifts.filter(function (s) { return weekKey(s.date, ws) === thisWeek; }))) +
+    statCard(monthName(thisMonth), sum(shifts.filter(function (s) { return s.date.slice(0, 7) === thisMonth; })));
+  var weeks = {}, months = {};
+  shifts.forEach(function (s) {
+    var w = weekKey(s.date, ws), m = s.date.slice(0, 7);
+    (weeks[w] = weeks[w] || []).push(s); weeks[w].label = "Week of " + parseDay(w).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    (months[m] = months[m] || []).push(s); months[m].label = monthName(m);
+  });
+  $("byWeek").innerHTML = table(weeks, "Week");
+  $("byMonth").innerHTML = table(months, "Month");
+  if (!shifts.length) { $("list").innerHTML = '<div class="empty">No shifts yet. Fill in the form above after your next shift: date, hours, tips. It takes a few seconds.</div>'; }
+  else {
+    var show = window.showAll ? shifts : shifts.slice(0, 20);
+    $("list").innerHTML = '<ul class="shifts">' + show.map(function (s) {
+      var x = shiftTotals(s);
+      return '<li><span class="d">' + shortDay(s.date) + '</span><span class="n">' + money(x.total) + '</span>' +
+        '<span class="s">Tips ' + money(x.tips) + (x.out ? ', tip out ' + money(x.out) : "") + (x.hours ? ', ' + x.hours + ' h, ' + money(x.perHour) + '/h' : ", no hours") + (s.note ? '. ' + esc(s.note) : "") + '</span><span></span>' +
+        '<span class="acts"><button type="button" data-edit="' + esc(s.id) + '">Edit</button><button type="button" data-del="' + esc(s.id) + '">Delete</button></span></li>';
+    }).join("") + '</ul>' + (shifts.length > show.length ? '<button class="btn small ghost" type="button" id="showAll">Show all ' + shifts.length + ' shifts</button>' : "");
+    var sa = $("showAll"); if (sa) sa.onclick = function () { window.showAll = true; draw(); };
+  }
+  drawInvite();
+}
+function drawInvite() {
+  var d = Store.get(), standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("inviteTitle").textContent = ios ? "Add this page to your Home Screen so Safari does not clear your log." : "Add this page to your Home Screen: your log is one tap away after each shift.";
+  $("inviteHow").textContent = ios ? "In Safari, tap the Share button (the square with an arrow), then \"Add to Home Screen\"." : "In your browser menu, tap \"Add to Home screen\" or \"Install app\".";
+  $("invite").hidden = !!(standalone || d.inviteHidden || !d.shifts.length);
+}
+function resetForm() {
+  editing = null; $("add").reset(); $("date").value = today();
+  $("wage").value = Store.get().settings.wage || "";
+  $("formTitle").textContent = "Add a shift"; $("saveBtn").textContent = "Save shift"; $("cancelEdit").hidden = true;
+}
+function fillForm(s) {
+  ["date", "hours", "cash", "card", "tipout", "wage", "sales", "note"].forEach(function (k) { $(k).value = s[k] === 0 ? "" : (s[k] == null ? "" : s[k]); });
+  if (s.wage || s.sales || s.note) $("more").open = true;
+}
+$("add").onsubmit = function (e) {
+  e.preventDefault();
+  var s = { id: editing || uid(), date: validDay($("date").value) ? $("date").value : today(), hours: Math.min(pos($("hours").value), 24), cash: pos($("cash").value), card: pos($("card").value), tipout: pos($("tipout").value), wage: pos($("wage").value), sales: pos($("sales").value), note: $("note").value.trim().slice(0, 200), updated: Date.now() };
+  if (!s.cash && !s.card && !s.hours) {
+    if (Date.now() - justSaved < 3000) return; // second tap on Save: the shift is already saved
+    $("formMsg").textContent = "Enter at least your tips or your hours."; return;
+  }
+  var d = Store.get(), found = false;
+  if (editing) d.shifts = d.shifts.map(function (x) { if (x.id === editing) { found = true; return s; } return x; });
+  if (!found) d.shifts.push(s);
+  if (s.wage) d.settings.wage = s.wage;
+  d.draft = null;
+  if (!noteChange(1)) { d.shifts = d.shifts.filter(function (x) { return x !== s; }); $("formMsg").textContent = "This browser would not save the shift (private mode, or storage full)."; drawBackupBar(); return; }
+  var x = shiftTotals(s);
+  $("formMsg").textContent = (editing && found ? "Shift updated: " : "Saved: ") + money(x.total) + " take home" + (x.hours ? ", " + money(x.perHour) + " per hour." : ". Add your hours next time to see your hourly pay.");
+  justSaved = Date.now();
+  resetForm(); drawBackupBar(); draw();
+};
+$("cancelEdit").onclick = function () { resetForm(); $("formMsg").textContent = ""; };
+$("list").onclick = function (e) {
+  var id = e.target.getAttribute("data-edit"), del = e.target.getAttribute("data-del"), d = Store.get();
+  if (id) {
+    var s = d.shifts.filter(function (x) { return x.id === id; })[0]; if (!s) return;
+    editing = id; fillForm(s); $("formTitle").textContent = "Edit the shift of " + shortDay(s.date); $("saveBtn").textContent = "Save changes"; $("cancelEdit").hidden = false;
+    $("formMsg").textContent = "";
+    $("add").scrollIntoView({ behavior: "smooth" });
+  }
+  if (del) {
+    var t = d.shifts.filter(function (x) { return x.id === del; })[0]; if (!t) return;
+    if (!confirm("Delete the shift of " + shortDay(t.date) + " (" + money(shiftTotals(t).total) + ")? This cannot be undone.")) return;
+    d.shifts = d.shifts.filter(function (x) { return x.id !== del; }); d.deleted.push(del);
+    if (editing === del) { resetForm(); $("formMsg").textContent = "Shift deleted."; }
+    noteChange(1); drawBackupBar(); draw();
+  }
+};
+$("weekStart").onchange = function () { var d = Store.get(); d.settings.weekStart = +this.value === 1 ? 1 : 0; Store.save(); draw(); };
+$("inviteHide").onclick = function () { var d = Store.get(); d.inviteHidden = true; Store.save(); drawInvite(); };
+function csvCell(v) { var t = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
+$("csv").onclick = function () {
+  var rows = [["date", "hours", "cash_tips", "card_tips", "tip_out", "net_tips", "base_wage_per_hour", "sales", "take_home", "per_hour", "note"]];
+  Store.get().shifts.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (s) {
+    var x = shiftTotals(s);
+    rows.push([s.date, s.hours, s.cash, s.card, s.tipout, x.net.toFixed(2), s.wage, s.sales, x.total.toFixed(2), x.hours ? x.perHour.toFixed(2) : "", csvCell(s.note)]);
+  });
+  var blob = new Blob([rows.map(function (r) { return r.join(","); }).join("\n")], { type: "text/csv" });
+  var url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = APP.fileStem + "-" + today() + ".csv"; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+};
+window.onStoreChange = draw;
+resetForm();
+var dd = Store.get(), dr = dd.draft;
+if (dr) { // a result sent by the tip out calculator: used once, then dropped
+  fillForm(dr); if (!validDay(dr.date)) $("date").value = today(); if (!dr.wage) $("wage").value = dd.settings.wage || "";
+  $("formMsg").textContent = "From the tip out calculator: add your hours, then save.";
+  dd.draft = null; Store.save();
+}
+if (location.hash === "#add") setTimeout(function () { $("hours").focus(); }, 50);
+draw();
+</script>
+</body>
+</html>
