@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server Hourly Wage Calculator: Your Real Pay With Tips</title>
 <meta name="description" content="What do you really make per hour as a server or bartender? Add your base wage and your tips after tip out, divide by your hours. Free calculator, with a check against the federal minimum wage.">
@@ -81,5 +81,6 @@ function calc() {
 var saved = Store.get().settings.wage; if (saved) $("wage").value = saved;
 calc();
 </script>
+<script src="../compteur.js?v=1"></script>
 </body>
 </html>
