@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Hourly Wage Calculator: Your Real Pay With Tips</title>
+<meta name="description" content="What do you really make per hour as a server or bartender? Add your base wage and your tips after tip out, divide by your hours. Free calculator, with a check against the federal minimum wage.">
+<meta name="theme-color" content="#173a2c">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../style.css?v=3">
+</head>
+<body>
+<header>
+  <div class="band"><a class="brand" href="../">Server Tip Calc</a><span class="tag">For servers and bartenders</span></div>
+  <nav class="tabs"><a href="../"><b>Tip log</b><span>your shifts, week, month</span></a><a href="../tip-out-calculator/"><b>Tip out</b><span>what you give, what you keep</span></a><a href="../hourly-wage/" aria-current="page"><b>Hourly pay</b><span>wage plus tips, per hour</span></a></nav>
+</header>
+<div class="backupwrap"><div class="backup" id="backupbar"></div></div>
+<main>
+<h1>Your real hourly pay</h1>
+<p class="lead">Your base wage says $2.13 or $15; your tips say something else every night. Put them together and see what one hour of work really pays you.</p>
+
+<div class="calc">
+  <div class="step"><i>1</i>Your base wage</div>
+  <label for="wage">Per hour, before tips</label>
+  <div class="money"><input id="wage" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 2.13"></div>
+  <div class="presets" id="wages"></div>
+
+  <div class="step"><i>2</i>Hours worked</div>
+  <label for="hours">For this shift, week or month</label>
+  <input id="hours" type="number" step="0.25" min="0" max="100" inputmode="decimal" placeholder="e.g. 6">
+
+  <div class="step"><i>3</i>Tips you kept</div>
+  <label for="tips">After tip out, cash and card together</label>
+  <div class="money"><input id="tips" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+  <p class="hint">Not sure? The <a href="../tip-out-calculator/">tip out calculator</a> gives it.</p>
+
+  <div class="result" id="out" aria-live="polite"></div>
+  <div class="warn" id="warn"></div>
+</div>
+<div class="ad-slot" data-slot="result" aria-hidden="true"></div>
+
+<h2>How it is worked out</h2>
+<p>Real hourly pay = (base wage × hours + tips you kept) ÷ hours. Example: $2.13 an hour for 6 hours is $12.78; add $150 of tips after tip out, that is $162.78 for the shift, or <b>$27.13 per hour</b>.</p>
+<p>Taxes are not taken off: this is your pay before tax, the same way your wage is quoted. Cash tips count as income too, even when they are not on your pay slip.</p>
+
+<h2>Tipped minimum wage</h2>
+<p>Under US federal law, a restaurant may pay a tipped worker as little as <b>$2.13 an hour</b> in cash wage, counting tips to reach the federal minimum wage of <b>$7.25</b>. If wage plus tips falls short of $7.25 an hour over a workweek, the employer has to pay the difference. Many states set higher wages, and some do not allow a tipped wage at all. Source: US Department of Labor, Fact Sheet 15.</p>
+<p>The check below uses the federal figure. If your state's minimum is higher, that one applies to you.</p>
+
+<h2>Questions</h2>
+<p><b>Should I count a whole week?</b> Yes, it is more telling: one slow Tuesday says little. Enter the week's hours and tips; the <a href="../">tip log</a> does it for you shift by shift.</p>
+<p><b>Do I count tip out?</b> No: count only the tips you kept. Tip out is money you passed on.</p>
+<div class="ad-slot" data-slot="bottom" aria-hidden="true"></div>
+</main>
+<footer>Results are a guide, before tax, for your own records. <a href="../">Tip log</a> · <a href="../tip-out-calculator/">Tip out calculator</a></footer>
+
+<script src="../app.js?v=3"></script>
+<script>
+// Federal figures, US Department of Labor Fact Sheet 15, read 02.12.2026.
+var FED_MIN = 7.25, FED_TIPPED = 2.13;
+var PRESETS = [["Tipped minimum", FED_TIPPED], ["Federal minimum", FED_MIN], ["$15", 15]];
+function $(id) { return document.getElementById(id); }
+$("wages").innerHTML = PRESETS.map(function (p) { return '<button type="button" data-w="' + p[1] + '">' + p[0] + ' <small>$' + p[1].toFixed(2) + '</small></button>'; }).join("");
+$("wages").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; $("wage").value = b.getAttribute("data-w"); calc(); };
+function calc() {
+  var wage = pos($("wage").value), hours = pos($("hours").value), tips = pos($("tips").value);
+  $("wages").querySelectorAll("button").forEach(function (b) { b.className = pos(b.getAttribute("data-w")) === wage && $("wage").value !== "" ? "on" : ""; });
+  var out = $("out"), warn = $("warn");
+  if (!hours) { out.textContent = "Enter your hours to see your hourly pay."; warn.textContent = ""; return; }
+  var pay = wage * hours, total = pay + tips, per = total / hours;
+  out.innerHTML = '<div class="big">' + money(per) + ' per hour</div>' +
+    '<div class="sub">' + money(total) + ' for ' + hours + ' hours</div>' +
+    '<p class="note" style="margin:6px 0 0">Base wage ' + money(pay) + ' + tips ' + money(tips) + '. Tips are ' + (total ? Math.round(tips / total * 100) : 0) + '% of your pay, ' + money(tips / hours) + ' per hour.</p>';
+  warn.textContent = per < FED_MIN ? "This is below the federal minimum wage of $7.25 an hour. If this holds over the whole workweek, your employer has to make up the difference: check your pay slip, and your state's minimum, which may be higher." : "";
+  try { var d = Store.get(); if (wage) { d.settings.wage = wage; Store.save(); } } catch (e) {}
+}
+["wage", "hours", "tips"].forEach(function (id) { $(id).oninput = calc; });
+var saved = Store.get().settings.wage; if (saved) $("wage").value = saved;
+calc();
+</script>
+</body>
+</html>
