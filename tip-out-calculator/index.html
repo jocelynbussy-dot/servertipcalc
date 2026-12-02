@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tip Out Calculator for Servers: Bar, Busser, Runner, Kitchen</title>
+<meta name="description" content="Free tip out calculator. Enter your cash and card tips, your sales and your restaurant's rule (percent of sales or of tips for the bar, bussers, runners, kitchen): see what you give and what you keep.">
+<meta name="theme-color" content="#173a2c">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../style.css?v=3">
+</head>
+<body>
+<header>
+  <div class="band"><a class="brand" href="../">Server Tip Calc</a><span class="tag">For servers and bartenders</span></div>
+  <nav class="tabs"><a href="../"><b>Tip log</b><span>your shifts, week, month</span></a><a href="../tip-out-calculator/" aria-current="page"><b>Tip out</b><span>what you give, what you keep</span></a><a href="../hourly-wage/"><b>Hourly pay</b><span>wage plus tips, per hour</span></a></nav>
+</header>
+<div class="backupwrap"><div class="backup" id="backupbar"></div></div>
+<main>
+<h1>Tip out calculator</h1>
+<p class="lead">End of the shift: enter your tips, your sales and your restaurant's rule. You see what goes to each person and what you keep. Your rule is remembered for next time.</p>
+
+<div class="calc">
+  <div class="step"><i>1</i>Your tips tonight</div>
+  <div class="row">
+    <div><label for="cash">Cash tips</label><div class="money"><input id="cash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+    <div><label for="card">Card tips</label><div class="money"><input id="card" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+  </div>
+
+  <div class="step"><i>2</i>Your sales tonight</div>
+  <div class="row" id="salesRow">
+    <div><label for="sales">Total sales</label><div class="money"><input id="sales" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+    <div id="alcBox"><label for="alc">Alcohol sales</label><div class="money"><input id="alc" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+  </div>
+  <p class="hint">On your checkout slip, often "net sales". Needed only if a rule below is a percent of sales.</p>
+
+  <div class="step"><i>3</i>Your restaurant's tip out rule</div>
+  <p class="hint" style="margin-top:0">Who gets a share, how much, and of what. Ask your manager if you are not sure: each restaurant sets its own.</p>
+  <p class="example" id="example" hidden>These are example numbers, not your restaurant's rule. Change them to match it: your rule is saved for next time.</p>
+  <div class="rulehead" id="rulehead"><span>Who</span><span>Percent</span><span class="of">Of what</span><span></span></div>
+  <div class="rules" id="rules"></div>
+  <div class="presets" id="add"></div>
+
+  <details class="adjust">
+    <summary>Card fee taken from card tips (<span id="feeShow">0</span>%)</summary>
+    <label for="fee">Percent kept by the restaurant for the card fee</label>
+    <div class="pctin"><input id="fee" type="number" step="0.1" min="0" max="10" inputmode="decimal" value="0"></div>
+    <p class="hint">Some restaurants take the card processing fee, often 2 to 4%, out of card tips. Under US federal rules it can be no more than the actual fee. Some states do not allow it at all. Leave 0 if your card tips are paid in full.</p>
+  </details>
+
+  <div class="result" id="out" aria-live="polite"></div>
+</div>
+<div class="ad-slot" data-slot="result" aria-hidden="true"></div>
+
+<h2>How tip out works</h2>
+<p><b>Tip out</b> is the part of your tips you hand to the people who helped you serve: the bartender who made your drinks, the busser, the food runner, sometimes the host or the kitchen. Restaurants set it in one of two ways:</p>
+<p><b>A percent of your sales.</b> For example 1% of sales to the bar. On $1,200 of sales you give $12, whatever you made in tips. This is a common way, and it means a bad tipping night costs you more in proportion.</p>
+<p><b>A percent of your tips.</b> For example 15% of tips to the busser. On $180 of tips you give $27. If tips are low, tip out is low too.</p>
+<p>Bar tip out is sometimes a percent of <b>alcohol sales</b> only. Pick "of alcohol sales" in the rule and fill in that line from your slip.</p>
+
+<h2>Common tip out rules</h2>
+<table>
+  <tr><th>Who</th><th>Often seen as a percent of sales</th><th>Or as a percent of tips</th></tr>
+  <tr><td>Bartender</td><td>1 to 2% of sales, or 5 to 10% of alcohol sales</td><td>10 to 20%</td></tr>
+  <tr><td>Busser</td><td>1 to 2.5%</td><td>10 to 30%</td></tr>
+  <tr><td>Food runner</td><td>about 1%</td><td>5 to 10%</td></tr>
+  <tr><td>Host</td><td>0.5 to 1%</td><td>3 to 5%</td></tr>
+  <tr><td>Kitchen</td><td colspan="2">Varies a lot, and only allowed in some pay setups (see below)</td></tr>
+</table>
+<p class="note">Ranges published by restaurant payroll and software guides (Homebase, 7shifts, Toast; checked December 2026). The same guides put the total at about 20 to 40% of a server's tips. Your house rule is the one that counts.</p>
+
+<h2>Questions</h2>
+<p><b>Can my manager take part of the tip pool?</b> Not under US federal law: managers and supervisors may not keep any tips from the pool, whatever you are paid. Source: US Department of Labor, Fact Sheet 15 on tipped employees.</p>
+<p><b>Can the kitchen share in tips?</b> Under federal rules, only if the restaurant pays everyone in the pool at least the full minimum wage ($7.25 an hour) in cash, without a tip credit. If you are paid a tipped wage (as low as $2.13 an hour federally), the pool may include only staff who usually get tips: servers, bussers, bartenders, runners. State laws can add rules.</p>
+<p><b>Cash or card first?</b> It does not matter for the total. The calculator adds cash and card tips, takes off the card fee if there is one, then applies your rule.</p>
+<p><b>Is my rule saved?</b> Yes, on this phone only. Next shift you just enter tips and sales.</p>
+<div class="ad-slot" data-slot="bottom" aria-hidden="true"></div>
+</main>
+<footer>Results are a guide for your own records. Your house rule and your pay slip are what count. <a href="../">Tip log</a> · <a href="../hourly-wage/">Hourly pay calculator</a></footer>
+
+<script src="../app.js?v=3"></script>
+<script>
+// Starting values when a role is added, inside the ranges published by Homebase, 7shifts and Toast (checked 02.12.2026).
+// The visitor's own rule is saved and wins. Kitchen starts at 0: allowed only in some pay setups.
+var ROLES = { "Bartender": [1, "sales"], "Busser": [15, "tips"], "Food runner": [5, "tips"], "Host": [3, "tips"], "Kitchen": [0, "sales"], "Other": [0, "tips"] };
+var DEFAULT = [["Bartender", 1, "sales"], ["Busser", 15, "tips"]];
+var BASES = [["sales", "of total sales"], ["alc", "of alcohol sales"], ["tips", "of tips"]];
+var MAX_FEE = 10;
+function $(id) { return document.getElementById(id); }
+
+function rules() { var d = Store.get(); if (d.rules === null) d.rules = DEFAULT.map(function (r) { return { who: r[0], pct: r[1], base: r[2] }; }); return d.rules; }
+function edited() { var d = Store.get(); if (!d.rulesEdited) { d.rulesEdited = true; } Store.save(); $("example").hidden = true; }
+function drawRules() {
+  var list = rules();
+  $("example").hidden = !!Store.get().rulesEdited;
+  $("rulehead").hidden = !list.length;
+  $("rules").innerHTML = list.map(function (r, i) {
+    return '<div class="rule"><input aria-label="Who" data-i="' + i + '" data-k="who" value="' + esc(r.who) + '" maxlength="40">' +
+      '<div class="pctin"><input aria-label="Percent" data-i="' + i + '" data-k="pct" type="number" step="0.1" min="0" max="100" inputmode="decimal" value="' + esc(r.pct) + '"></div>' +
+      '<select aria-label="Percent of what" data-i="' + i + '" data-k="base">' + BASES.map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === r.base ? " selected" : "") + '>' + b[1] + '</option>'; }).join("") + '</select>' +
+      '<button type="button" class="x" data-del="' + i + '" aria-label="Remove ' + esc(r.who) + '">&times;</button></div>';
+  }).join("") || '<p class="note">No tip out: you keep all your tips. Add a role below if you share.</p>';
+}
+$("add").innerHTML = Object.keys(ROLES).map(function (k) { return '<button type="button" data-role="' + k + '">+ ' + k + '</button>'; }).join("");
+$("add").onclick = function (e) {
+  var k = e.target.getAttribute("data-role"); if (!k) return;
+  rules().push({ who: k, pct: ROLES[k][0], base: ROLES[k][1] }); edited(); drawRules(); calc();
+};
+$("rules").oninput = $("rules").onchange = function (e) {
+  var i = e.target.getAttribute("data-i"), k = e.target.getAttribute("data-k"); if (i == null) return;
+  var r = rules()[+i]; r[k] = k === "pct" ? Math.min(pos(e.target.value), 100) : k === "who" ? e.target.value.slice(0, 40) : e.target.value; edited();
+  if (k === "base") drawRules(); calc();
+};
+$("rules").onclick = function (e) {
+  var i = e.target.getAttribute("data-del"); if (i == null) return;
+  rules().splice(+i, 1); edited(); drawRules(); calc();
+};
+
+var last = null;
+function calc() {
+  var cash = pos($("cash").value), card = pos($("card").value), sales = pos($("sales").value), alc = pos($("alc").value), fee = Math.min(pos($("fee").value), MAX_FEE);
+  $("feeShow").textContent = fee;
+  var feeAmt = cents(card * fee / 100), tips = cents(cash + card - feeAmt), out = 0, lines = [], missing = false, warn = [];
+  var usesAlc = rules().some(function (r) { return r.base === "alc"; });
+  $("alcBox").style.display = usesAlc ? "" : "none";
+  $("salesRow").className = usesAlc ? "row" : "row solo";
+  rules().forEach(function (r) {
+    var base = r.base === "tips" ? tips : r.base === "alc" ? alc : sales, p = num(r.pct), who = esc(r.who || "Someone");
+    if (r.base !== "tips" && p > 0 && !base) { missing = true; lines.push("<li>" + who + ": <b>enter your " + (r.base === "alc" ? "alcohol sales" : "sales") + " above</b></li>"); return; }
+    var a = cents(base * p / 100); out += a;
+    lines.push("<li>" + who + ": <b>" + money(a) + "</b> <small>(" + p + "% " + (r.base === "tips" ? "of " + money(tips) + " tips" : "of " + money(base) + (r.base === "alc" ? " alcohol sales" : " sales")) + ")</small></li>");
+  });
+  out = cents(out);
+  var keep = cents(tips - out);
+  if (!cash && !card) { $("out").innerHTML = "Enter your cash and card tips to see your tip out."; last = null; return; }
+  last = { cash: cash, card: cents(card - feeAmt), tipout: out, sales: sales };
+  if (missing) warn.push("Your sales are missing, so this tip out is not complete yet. Enter them from your checkout slip.");
+  if (keep < 0) warn.push("Your tip out is more than your tips. Check your sales and your percentages; if they are right, talk to your manager.");
+  else if (tips > 0 && out / tips > 0.4) warn.push("This tip out takes more than 40% of your tips, which is high. Check the percentages and whether each is of sales or of tips.");
+  $("out").innerHTML = '<div class="big">You keep ' + money(keep) + '</div>' +
+    '<div class="sub">Tip out: ' + money(out) + (tips > 0 ? ' <small>(' + pct(out / tips * 100) + ' of your tips)</small>' : "") + '</div>' +
+    (lines.length ? "<ul>" + lines.join("") + "</ul>" : "") +
+    '<p class="note" style="margin:8px 0 0">Tips ' + money(cash + card) + (feeAmt ? ", minus card fee " + money(feeAmt) : "") + ", minus tip out " + money(out) + " = " + money(keep) + ".</p>" +
+    (warn.length ? '<div class="warn">' + warn.join(" ") + '</div>' : "") +
+    '<button class="btn big" type="button" id="toLog">Save to my tip log</button>';
+  $("toLog").onclick = function () {
+    var d = Store.get(); d.draft = { date: today(), cash: last.cash, card: last.card, tipout: last.tipout, sales: last.sales, wage: d.settings.wage || "" }; Store.save();
+    location.href = "../#add";
+  };
+}
+["cash", "card", "sales", "alc", "fee"].forEach(function (id) { $(id).oninput = calc; });
+drawRules(); calc();
+</script>
+</body>
+</html>
