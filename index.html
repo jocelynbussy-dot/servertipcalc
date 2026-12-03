@@ -2,16 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server Tip Tracker: Log Your Tips, Tip Out and Hourly Pay</title>
 <meta name="description" content="Free tip tracker for servers and bartenders. Log each shift in seconds, see your tips by week and month and your real hourly pay. No account, no subscription, your log stays on your phone.">
+<link rel="stylesheet" href="style.css?v=4">
+<!-- appli -->
 <meta name="theme-color" content="#173a2c">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Tip Log">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="ecran-accueil.css?v=504774f7">
+<!-- /appli -->
 </head>
 <body>
 <header>
@@ -151,8 +154,9 @@ function drawInvite() {
   var d = Store.get(), standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   $("inviteTitle").textContent = ios ? "Add this page to your Home Screen so Safari does not clear your log." : "Add this page to your Home Screen: your log is one tap away after each shift.";
-  $("inviteHow").textContent = ios ? "In Safari, tap the Share button (the square with an arrow), then \"Add to Home Screen\"." : "In your browser menu, tap \"Add to Home screen\" or \"Install app\".";
-  $("invite").hidden = !!(standalone || d.inviteHidden || !d.shifts.length);
+  var touch = ios || /Android/.test(navigator.userAgent) || (window.matchMedia && matchMedia("(pointer: coarse)").matches); $("inviteHow").textContent = touch ? "Tap \"Add to Home Screen\" at the top of this page: it shows you how, step by step." : "In your browser menu, choose \"Install app\" or \"Add to Home screen\".";
+  var installed = false; try { installed = localStorage.getItem("a2hs.installed") === "1"; } catch (e) {}
+  $("invite").hidden = !!(standalone || installed || d.inviteHidden || !d.shifts.length);
 }
 function resetForm() {
   editing = null; $("add").reset(); $("date").value = today();
@@ -224,5 +228,8 @@ if (location.hash === "#add") setTimeout(function () { $("hours").focus(); }, 50
 draw();
 </script>
 <script src="compteur.js?v=1"></script>
+<!-- appli-bouton -->
+<script src="ecran-accueil.js?v=fe6d9dea" defer></script>
+<!-- /appli-bouton -->
 </body>
 </html>
