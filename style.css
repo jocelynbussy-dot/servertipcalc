@@ -149,3 +149,33 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .quick{margin:8px 0 0;font-size:17px}
 .quick:empty{display:none}
 .tolog .btn{margin-left:6px}
+/* 03.12.2026 : visuel sans photo (contrastes calcules par Mila : --c1 clair #b06d00, 3,59:1 sur --ok-bg). Barres de la semaine, barre partagee des tips, dessin d'accueil, tout en SVG ou CSS */
+:root{--c0:#2e8b5a;--c1:#b06d00;--c2:#3b6fb6;--c3:#a4477a;--c4:#5c6f2e;--c5:#7a5cc0;--bar:#1c6b4a}
+@media (prefers-color-scheme:dark){:root{--c0:#4cc48a;--c1:#e0a640;--c2:#7fa8e6;--c3:#e08cbc;--c4:#b6cf6a;--c5:#b39cf0;--bar:#5cc493}}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.hero h1{flex:1}
+.welcome{width:72px;height:60px;flex:none;margin:0 0 4px}
+.welcome .pad{fill:var(--card);stroke:var(--line);stroke-width:2}
+.welcome .ln{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.welcome .b1,.welcome .b2,.welcome .b3{fill:var(--bar)}
+.welcome .b1{opacity:.45}.welcome .b2{opacity:.7}
+.welcome .coin{fill:var(--coin);stroke:rgba(0,0,0,.18);stroke-width:2}
+.welcome .coint{font:800 14px system-ui,sans-serif;text-anchor:middle;fill:#3a2a00}
+.weekfig{margin:18px 0 0;padding:12px 14px 4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.weekfig[hidden]{display:none}
+.weekcap{font-size:15px;color:var(--soft)}
+.weekcap b{color:var(--ink)}
+.wchart{display:block;width:100%;height:auto;max-width:520px}
+.wchart .bar{fill:var(--bar)}
+.wchart .axis{stroke:var(--line);stroke-width:1.5}
+.wchart .val{font:700 13px system-ui,sans-serif;text-anchor:middle;fill:var(--ink)}
+.wchart .day{font:13px system-ui,sans-serif;text-anchor:middle;fill:var(--soft)}
+.wchart .day.today{font-weight:800;fill:var(--ink)}
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:10px 0 6px;background:var(--line)}
+.split .seg{display:block;height:100%}
+.split .seg+.seg{border-left:2px solid var(--card)}
+.c0{background:var(--c0)}.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}.c4{background:var(--c4)}.c5{background:var(--c5)}
+.splitkey{list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;padding:0 !important;font-size:14px}
+.splitkey li{display:flex;align-items:center;gap:5px;margin:0}
+.splitkey i{display:inline-block;width:11px;height:11px;border-radius:3px}
+.split .seg{min-width:3px}
