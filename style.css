@@ -179,3 +179,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .splitkey li{display:flex;align-items:center;gap:5px;margin:0}
 .splitkey i{display:inline-block;width:11px;height:11px;border-radius:3px}
 .split .seg{min-width:3px}
+/* 03.12.2026 : un role ajoute (ou deja la) se voit : ligne surlignee, phrase dessous, curseur dans son pourcentage */
+.rule.flash{animation:flash 1.6s ease-out;border-radius:10px}
+@keyframes flash{0%,40%{background:var(--warn-bg);box-shadow:0 0 0 6px var(--warn-bg)}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+.rulenote{margin:-2px 0 4px;font-size:14px;font-weight:600;color:var(--accent)}
