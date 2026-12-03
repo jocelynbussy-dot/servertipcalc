@@ -117,3 +117,35 @@ footer{margin-top:40px;padding-bottom:30px;font-size:14px;color:var(--soft);bord
 .row>*,.row3>*{min-width:0}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+
+/* 03.12.2026 : etape Tip out a deux choix dans le journal, mode d'emploi en trois points pour un premier visiteur */
+.stepnote{font-weight:400;font-size:14px;color:var(--soft);margin-left:4px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.choice button{font:inherit;font-size:15px;font-weight:700;line-height:1.25;padding:10px 8px;border-radius:10px;border:2px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;min-height:48px}
+.choice button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.calcbox{margin-top:8px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.calcbox input,.calcbox select{background:var(--card)}
+.sublabel{font-weight:600;font-size:15px;margin:14px 0 4px}
+.sublabel .hint{font-weight:400}
+.tipres{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--ok-bg);border:2px solid var(--ok-line)}
+.tipres .sub{font-size:20px;font-weight:800}
+.tipres ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.how{margin:14px 0;padding:14px 16px 14px 36px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.how li{margin:4px 0}
+.how[hidden],.example[hidden]{display:none}
+.tolog{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--ok-bg);border:1px solid var(--ok-line);font-size:15px}
+/* 03.12.2026, apres le test d'Agathe : bandeau de la semaine, carte apres Save, regle repliee, barre de sauvegarde non collante au telephone */
+.formtitle{font-weight:800;font-size:19px;margin:0 0 4px}
+.weekstrip{margin:12px 0;padding:10px 14px;border-radius:10px;background:var(--ok-bg);border:1px solid var(--ok-line);font-size:16px}
+.weekstrip[hidden],.done[hidden],form[hidden],.rulesum[hidden],#ruleWrap[hidden]{display:none}
+.done{margin:18px 0;padding:16px 18px;border-radius:14px;background:var(--ok-bg);border:2px solid var(--ok-line)}
+.done .big{font-size:30px;font-weight:800;line-height:1.2}
+.done .sub{font-size:18px;font-weight:700;margin-top:4px}
+.donebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rulesum{margin:12px 0 0;font-size:15px}
+.linkbtn{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;padding:10px 4px;min-height:44px;text-decoration:underline;cursor:pointer}
+.stat h3 small,.stat dd small{font-weight:400;color:var(--soft)}
+@media (max-width:560px){.backupwrap{position:static}}
+.quick{margin:8px 0 0;font-size:17px}
+.quick:empty{display:none}
+.tolog .btn{margin-left:6px}
