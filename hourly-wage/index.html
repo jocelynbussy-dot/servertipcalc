@@ -2,15 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server Hourly Wage Calculator: Your Real Pay With Tips</title>
 <meta name="description" content="What do you really make per hour as a server or bartender? Add your base wage and your tips after tip out, divide by your hours. Free calculator, with a check against the federal minimum wage.">
+<link rel="stylesheet" href="../style.css?v=4">
+<!-- appli -->
 <meta name="theme-color" content="#173a2c">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" href="../icon-32.png" sizes="32x32">
-<link rel="stylesheet" href="../style.css?v=4">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Tip Log">
+<link rel="stylesheet" href="../ecran-accueil.css?v=504774f7">
+<!-- /appli -->
 </head>
 <body>
 <header>
@@ -82,5 +86,8 @@ var saved = Store.get().settings.wage; if (saved) $("wage").value = saved;
 calc();
 </script>
 <script src="../compteur.js?v=1"></script>
+<!-- appli-bouton -->
+<script src="../ecran-accueil.js?v=fe6d9dea" defer></script>
+<!-- /appli-bouton -->
 </body>
 </html>
