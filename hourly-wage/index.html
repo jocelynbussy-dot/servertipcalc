@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server Hourly Wage Calculator: Your Real Pay With Tips</title>
 <meta name="description" content="What do you really make per hour as a server or bartender? Add your base wage and your tips after tip out, divide by your hours. Free calculator, with a check against the federal minimum wage.">
-<link rel="stylesheet" href="../style.css?v=4">
+<link rel="stylesheet" href="../style.css?v=5">
 <!-- appli -->
 <meta name="theme-color" content="#173a2c">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -19,10 +19,11 @@
 <body>
 <header>
   <div class="band"><a class="brand" href="../">Server Tip Calc</a><span class="tag">For servers and bartenders</span></div>
-  <nav class="tabs"><a href="../"><b>Tip log</b><span>your shifts, week, month</span></a><a href="../tip-out-calculator/"><b>Tip out</b><span>what you give, what you keep</span></a><a href="../hourly-wage/" aria-current="page"><b>Hourly pay</b><span>wage plus tips, per hour</span></a></nav>
+  <nav class="tabs"><a href="../"><b>Tip log</b><span>start here: log tonight</span></a><a href="../tip-out-calculator/"><b>Tip out</b><span>quick calculator</span></a><a href="../hourly-wage/" aria-current="page"><b>Hourly pay</b><span>quick calculator</span></a></nav>
 </header>
 <div class="backupwrap"><div class="backup" id="backupbar"></div></div>
 <main>
+<p class="tolog" id="tolog">Log each shift in the <a href="../">Tip log</a> and your hourly pay is worked out for you, week by week. This page is for a quick one-off check.</p>
 <h1>Your real hourly pay</h1>
 <p class="lead">Your base wage says $2.13 or $15; your tips say something else every night. Put them together and see what one hour of work really pays you.</p>
 
@@ -61,7 +62,7 @@
 </main>
 <footer>Results are a guide, before tax, for your own records. <a href="../">Tip log</a> · <a href="../tip-out-calculator/">Tip out calculator</a></footer>
 
-<script src="../app.js?v=3"></script>
+<script src="../app.js?v=4"></script>
 <script>
 // Federal figures, US Department of Labor Fact Sheet 15, read 02.12.2026.
 var FED_MIN = 7.25, FED_TIPPED = 2.13;
@@ -82,6 +83,22 @@ function calc() {
   try { var d = Store.get(); if (wage) { d.settings.wage = wage; Store.save(); } } catch (e) {}
 }
 ["wage", "hours", "tips"].forEach(function (id) { $(id).oninput = calc; });
+// The tip log already has this week: offer it here in one tap (Agathe, 03.12.2026).
+(function () {
+  var d = Store.get(), ws = +d.settings.weekStart || 0, t = parseDay(today());
+  t.setDate(t.getDate() - (t.getDay() - ws + 7) % 7);
+  var start = t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+  var wk = d.shifts.filter(function (s) { return s.date >= start && s.date <= today(); }), h = 0, kept = 0;
+  wk.forEach(function (s) { var x = shiftTotals(s); if (x.hours > 0) { h += x.hours; kept += x.net; } });
+  h = Math.round(h * 100) / 100; kept = cents(kept);
+  if (!h) return;
+  $("tolog").innerHTML = 'Your tip log has this week: <b>' + h + ' h, ' + money(kept) + '</b> in tips kept. <button class="btn small" type="button" id="useWeek">Use this week</button>';
+  $("useWeek").onclick = function () {
+    $("hours").value = h; $("tips").value = kept.toFixed(2); calc();
+    $("tolog").innerHTML = 'Filled in from your tip log: <b>' + h + ' h, ' + money(kept) + '</b> kept. Add your base wage below if you get one.';
+    $("out").scrollIntoView({ block: "center" });
+  };
+})();
 var saved = Store.get().settings.wage; if (saved) $("wage").value = saved;
 calc();
 </script>
