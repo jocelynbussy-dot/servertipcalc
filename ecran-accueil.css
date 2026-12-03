@@ -1,0 +1,22 @@
+/* Bouton « Ajouter a l'ecran d'accueil », commun aux sites outils (03.12.2026). Pose par commun/appli.py.
+   Fait pour une bande de tete sombre (texte blanc) ; une autre bande : surcharger .a2hs-btn dans le style.css du site. */
+.a2hs-btn{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:15px;font-weight:700;line-height:1.2;cursor:pointer;white-space:nowrap}
+.a2hs-btn:hover{background:rgba(255,255,255,.22)}
+.a2hs-btn:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.a2hs-ico{width:20px;height:20px;flex:none;vertical-align:-4px}
+.a2hs-dlg{width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;border:0;border-radius:16px;padding:20px;background:#fff;color:#14212a;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.a2hs-dlg::backdrop{background:rgba(10,15,20,.55)}
+.a2hs-dlg h2{font-size:21px;line-height:1.25;margin:0 0 8px}
+.a2hs-dlg p{margin:0 0 10px;color:#4a5963}
+.a2hs-dlg ol{margin:0 0 16px;padding-left:24px}
+.a2hs-dlg li{margin:0 0 10px}
+.a2hs-dlg .a2hs-ico{width:22px;height:22px;margin:0 2px;color:#0a66d8}
+.a2hs-ok{display:block;width:100%;min-height:48px;border:0;border-radius:12px;background:#14212a;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.a2hs-ok:focus-visible{outline:3px solid #0a66d8;outline-offset:2px}
+@media (prefers-color-scheme:dark){
+.a2hs-dlg{background:#1a2429;color:#eef2f3}
+.a2hs-dlg p{color:#a9b6bd}
+.a2hs-dlg .a2hs-ico{color:#6cb4ff}
+.a2hs-ok{background:#eef2f3;color:#14212a}
+}
+@media (max-width:420px){.a2hs-btn{font-size:14px;padding:7px 12px}}
