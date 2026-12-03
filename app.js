@@ -150,6 +150,32 @@ function ruleEditor(box, onChange) {
   return { draw: draw };
 }
 
+// ---------- Pictures drawn from the visitor's own numbers (03.12.2026): inline SVG, no image file ----------
+// Week chart: one bar per day, the day's take home above it. days = [{label, total, n}]
+function weekChartSvg(days) {
+  var W = 350, H = 150, top = 22, base = 122, bw = 34, gap = (W - 7 * bw) / 8;
+  var max = Math.max.apply(null, days.map(function (d) { return d.total; }).concat([1]));
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="wchart" aria-hidden="true" focusable="false">' +
+    '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" class="axis"/>' +
+    days.map(function (d, i) {
+      var x = gap + i * (bw + gap), h = d.total > 0 ? Math.max(3, (base - top) * d.total / max) : 0;
+      return (h ? '<rect x="' + x.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" rx="5" class="bar"/>' : "") +
+        (d.n ? '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (base - h - 6).toFixed(1) + '" class="val">' + shortMoney(d.total) + '</text>' : "") +
+        '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (base + 18) + '" class="day' + (d.today ? " today" : "") + '">' + d.label + '</text>';
+    }).join("") + '</svg>';
+}
+// $345, $1,005 or $12k: short enough to sit above a bar on a phone
+function shortMoney(n) { var a = Math.round(Math.abs(n)), t = a >= 10000 ? Math.round(a / 1000) + "k" : a.toLocaleString("en-US"); return (n < 0 ? "-$" : "$") + t; }
+// Shared bar of the tips: what you keep, then each role. parts = [{who, amount}], keep >= 0
+function splitBarHtml(tips, keep, parts) {
+  if (!(tips > 0) || keep < 0) return ""; // tip out above the tips: the warning says it, a bar of shares would not
+  var segs = [{ who: "You keep", amount: Math.max(keep, 0), c: 0 }].concat(parts.filter(function (p) { return p.amount > 0; }).map(function (p, i) { return { who: p.who, amount: p.amount, c: (i % 5) + 1 }; }));
+  var total = segs.reduce(function (a, x) { return a + x.amount; }, 0) || 1;
+  return '<div class="split" role="img" aria-label="' + esc(segs.map(function (x) { return x.who + " " + money(x.amount) + " (" + pct(x.amount / total * 100) + " of your tips)"; }).join(", ")) + '">' +
+    segs.map(function (x) { return '<span class="seg c' + x.c + '" style="width:' + (x.amount / total * 100).toFixed(2) + '%"></span>'; }).join("") + '</div>' +
+    '<ul class="splitkey" aria-hidden="true">' + segs.map(function (x) { return '<li><i class="c' + x.c + '"></i>' + esc(x.who) + ' ' + money(x.amount) + '</li>'; }).join("") + '</ul>';
+}
+
 // Mark the shift log as changed (counts towards the backup reminder). Returns false if the browser refused to save.
 function noteChange(n) {
   var d = Store.get();
