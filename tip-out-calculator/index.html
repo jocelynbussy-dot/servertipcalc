@@ -2,15 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://servertipcalc.goatcounter.com; connect-src https://servertipcalc.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tip Out Calculator for Servers: Bar, Busser, Runner, Kitchen</title>
 <meta name="description" content="Free tip out calculator. Enter your cash and card tips, your sales and your restaurant's rule (percent of sales or of tips for the bar, bussers, runners, kitchen): see what you give and what you keep.">
+<link rel="stylesheet" href="../style.css?v=4">
+<!-- appli -->
 <meta name="theme-color" content="#173a2c">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" href="../icon-32.png" sizes="32x32">
-<link rel="stylesheet" href="../style.css?v=4">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Tip Log">
+<link rel="stylesheet" href="../ecran-accueil.css?v=504774f7">
+<!-- /appli -->
 </head>
 <body>
 <header>
@@ -154,5 +158,8 @@ function calc() {
 drawRules(); calc();
 </script>
 <script src="../compteur.js?v=1"></script>
+<!-- appli-bouton -->
+<script src="../ecran-accueil.js?v=fe6d9dea" defer></script>
+<!-- /appli-bouton -->
 </body>
 </html>
