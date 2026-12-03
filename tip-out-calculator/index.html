@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tip Out Calculator for Servers: Bar, Busser, Runner, Kitchen</title>
 <meta name="description" content="Free tip out calculator. Enter your cash and card tips, your sales and your restaurant's rule (percent of sales or of tips for the bar, bussers, runners, kitchen): see what you give and what you keep.">
-<link rel="stylesheet" href="../style.css?v=5">
+<link rel="stylesheet" href="../style.css?v=6">
 <!-- appli -->
 <meta name="theme-color" content="#173a2c">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -83,7 +83,7 @@
 </main>
 <footer>Results are a guide for your own records. Your house rule and your pay slip are what count. <a href="../">Tip log</a> · <a href="../hourly-wage/">Hourly pay calculator</a></footer>
 
-<script src="../app.js?v=4"></script>
+<script src="../app.js?v=5"></script>
 <script>
 var MAX_FEE = 10;
 function $(id) { return document.getElementById(id); }
@@ -107,6 +107,7 @@ function calc() {
   else if (tips > 0 && out / tips > 0.4) warn.push("This tip out takes more than 40% of your tips, which is high. Check the percentages and whether each is of sales or of tips.");
   $("out").innerHTML = '<div class="big">You keep ' + money(keep) + '</div>' +
     '<div class="sub">Tip out: ' + money(out) + (tips > 0 ? ' <small>(' + pct(out / tips * 100) + ' of your tips)</small>' : "") + '</div>' +
+    (missing ? "" : splitBarHtml(tips, keep, t.lines)) +
     (lines.length ? "<ul>" + lines.join("") + "</ul>" : "") +
     '<p class="note" style="margin:8px 0 0">Tips ' + money(cash + card) + (feeAmt ? ", minus card fee " + money(feeAmt) : "") + ", minus tip out " + money(out) + " = " + money(keep) + ".</p>" +
     (warn.length ? '<div class="warn">' + warn.join(" ") + '</div>' : "") +
