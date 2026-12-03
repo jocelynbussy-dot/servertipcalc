@@ -9,11 +9,12 @@ var APP = {
   remindDays: 7,                    // backup reminder after this many days...
   remindShifts: 10,                 // ...or this many shifts changed since the last backup
   maxFile: 5000000,                 // biggest backup file accepted, in bytes
+  maxAmount: 1000000,               // biggest dollar amount kept for one shift (cash, card, tip out, sales); base wage capped at 1000
   fileStem: "server-tip-log"        // backup file name start
 };
 var BASES_OK = ["sales", "alc", "tips"];
 
-function blankData() { return { version: APP.format, shifts: [], deleted: [], rules: null, rulesEdited: false, settings: { weekStart: 0, wage: "" }, lastBackup: null, sinceBackup: 0, firstUnsaved: null, inviteHidden: false, draft: null }; }
+function blankData() { return { version: APP.format, shifts: [], deleted: [], rules: null, rulesEdited: false, settings: { weekStart: 0, wage: "" }, lastBackup: null, sinceBackup: 0, firstUnsaved: null, inviteHidden: false, draft: null, tipMode: "know", ruleUsed: false }; }
 
 // Brings data of any older format up to the current one, step by step.
 function migrate(d) {
@@ -57,7 +58,8 @@ function num(v) {
   var n = parseFloat(s); return isFinite(n) ? n : 0;
 }
 function pos(v) { return Math.max(0, num(v)); }
-function cents(n) { return Math.round(n * 100) / 100; }
+function amt(v) { return Math.min(pos(v), APP.maxAmount); }
+function cents(n) { return Math.round(+(n * 100).toFixed(6)) / 100; } // toFixed first: 0.285 * 100 is 28.4999... in floating point (Sonde, 03.12.2026)
 function money(n) { return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function pct(n) { return (Math.round(n * 10) / 10) + "%"; }
 function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -70,7 +72,7 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 
 function cleanShift(s) {
   if (!s || typeof s !== "object" || !s.id || !validDay(String(s.date || "").slice(0, 10))) return null;
-  return { id: String(s.id).slice(0, 40), date: String(s.date).slice(0, 10), hours: Math.min(pos(s.hours), 24), cash: pos(s.cash), card: pos(s.card), tipout: pos(s.tipout), wage: pos(s.wage), sales: pos(s.sales), note: String(s.note || "").slice(0, 200), updated: +s.updated || 0 };
+  return { id: String(s.id).slice(0, 40), date: String(s.date).slice(0, 10), hours: Math.min(pos(s.hours), 24), cash: amt(s.cash), card: amt(s.card), tipout: amt(s.tipout), wage: Math.min(pos(s.wage), 1000), sales: amt(s.sales), note: String(s.note || "").slice(0, 200), updated: +s.updated || 0 };
 }
 function cleanRules(r) {
   if (!Array.isArray(r)) return null;
@@ -90,6 +92,62 @@ function cleanSettings(s, into) {
 function shiftTotals(s) {
   var tips = num(s.cash) + num(s.card), out = num(s.tipout), net = tips - out, hours = num(s.hours), pay = num(s.wage) * hours;
   return { tips: tips, out: out, net: net, hours: hours, pay: pay, total: pay + net, perHour: hours > 0 ? (pay + net) / hours : 0 };
+}
+
+// ---------- Tip out rule, shared by the tip log form and the tip out calculator (03.12.2026) ----------
+// Starting values when a role is added, inside the ranges published by Homebase, 7shifts and Toast (checked 02.12.2026).
+// The visitor's own rule is saved and wins. Kitchen starts at 0: allowed only in some pay setups.
+var TIPOUT = {
+  roles: { "Bartender": [1, "sales"], "Busser": [15, "tips"], "Food runner": [5, "tips"], "Barback": [5, "tips"], "Host": [3, "tips"], "Kitchen": [0, "sales"], "Other": [0, "tips"] },
+  start: [["Bartender", 1, "sales"], ["Busser", 15, "tips"]],
+  bases: [["sales", "of total sales"], ["alc", "of alcohol sales"], ["tips", "of tips"]]
+};
+function tipRules() { var d = Store.get(); if (d.rules === null) d.rules = TIPOUT.start.map(function (r) { return { who: r[0], pct: r[1], base: r[2] }; }); return d.rules; }
+function usesBase(b) { return tipRules().some(function (r) { return r.base === b && num(r.pct) > 0; }); }
+// tips = tips the rule applies to (cash + card, after any card fee). Returns the tip out and one line per role.
+function tipOutOf(tips, sales, alc) {
+  var out = 0, missing = false, lines = tipRules().map(function (r) {
+    var base = r.base === "tips" ? tips : r.base === "alc" ? alc : sales, p = num(r.pct);
+    if (r.base !== "tips" && p > 0 && !base) { missing = true; return { who: r.who || "Someone", base: r.base, pct: p, missing: true, amount: 0, of: 0 }; }
+    var a = cents(base * p / 100); out += a;
+    return { who: r.who || "Someone", base: r.base, pct: p, amount: a, of: base };
+  });
+  return { out: cents(out), lines: lines, missing: missing };
+}
+function tipLineText(l, short) {
+  if (l.missing) return esc(l.who) + ": <b>enter your " + (l.base === "alc" ? "alcohol sales" : "sales") + "</b>";
+  var what = l.base === "tips" ? "tips" : l.base === "alc" ? "alcohol sales" : "sales";
+  return esc(l.who) + ": <b>" + money(l.amount) + "</b> <small>(" + l.pct + "% of " + (short ? what : money(l.of) + " " + what) + ")</small>";
+}
+// Draws the rule editor (rows, "+ role" buttons, example warning) in box; onChange runs after every edit.
+function ruleEditor(box, onChange) {
+  function edited() { var d = Store.get(); d.rulesEdited = true; Store.save(); var ex = box.querySelector(".example"); if (ex) ex.hidden = true; }
+  function draw() {
+    var list = tipRules();
+    box.innerHTML = '<p class="example"' + (Store.get().rulesEdited ? " hidden" : "") + '>These are example numbers, not your restaurant\'s rule. Change them to match it: your rule is saved for next time.</p>' +
+      (list.length ? '<div class="rulehead"><span>Who</span><span>Percent</span><span class="of">Of what</span><span></span></div>' : "") +
+      '<div class="rules">' + (list.map(function (r, i) {
+        return '<div class="rule"><input aria-label="Who" data-i="' + i + '" data-k="who" value="' + esc(r.who) + '" maxlength="40">' +
+          '<div class="pctin"><input aria-label="Percent" data-i="' + i + '" data-k="pct" type="number" step="0.1" min="0" max="100" inputmode="decimal" value="' + esc(r.pct) + '"></div>' +
+          '<select aria-label="Percent of what" data-i="' + i + '" data-k="base">' + TIPOUT.bases.map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === r.base ? " selected" : "") + '>' + b[1] + '</option>'; }).join("") + '</select>' +
+          '<button type="button" class="x" data-del="' + i + '" aria-label="Remove ' + esc(r.who) + '">&times;</button></div>';
+      }).join("") || '<p class="note">No tip out: you keep all your tips. Add a role below if you share.</p>') + '</div>' +
+      '<div class="presets">' + Object.keys(TIPOUT.roles).map(function (k) { return '<button type="button" data-role="' + k + '">+ ' + k + '</button>'; }).join("") + '</div>';
+  }
+  box.oninput = box.onchange = function (e) {
+    var i = e.target.getAttribute("data-i"), k = e.target.getAttribute("data-k"); if (i == null) return;
+    var r = tipRules()[+i]; r[k] = k === "pct" ? Math.min(pos(e.target.value), 100) : k === "who" ? e.target.value.slice(0, 40) : e.target.value;
+    edited(); if (k === "base") draw(); onChange();
+  };
+  box.onclick = function (e) {
+    var role = e.target.getAttribute("data-role"), del = e.target.getAttribute("data-del");
+    if (role) tipRules().push({ who: role, pct: TIPOUT.roles[role][0], base: TIPOUT.roles[role][1] });
+    else if (del != null) tipRules().splice(+del, 1);
+    else return;
+    edited(); draw(); onChange();
+  };
+  draw();
+  return { draw: draw };
 }
 
 // Mark the shift log as changed (counts towards the backup reminder). Returns false if the browser refused to save.
@@ -120,16 +178,16 @@ function drawBackupBar() {
   if (!Store.works()) { when = "<b>This browser does not let the site save anything</b> (private mode, or storage full). Your shifts will not be kept."; }
   else if (!d.shifts.length) { when = "<b>Nothing saved yet.</b> Your shifts stay on this phone."; }
   else if (d.lastBackup) { when = "Last backup: <b>" + agoText(d.lastBackup) + "</b>"; }
-  else { when = "Last backup: <b>never</b>"; why = "Your shifts are only on this phone. A backup is a copy you can restore on a new phone."; label = "Back up now"; }
+  else { when = "Last backup: <b>never</b>"; } // one line until the reminder is due (Agathe, 03.12.2026)
   if (st.due) { why = d.sinceBackup + (d.sinceBackup === 1 ? " change" : " changes") + " not backed up. If this phone is lost or reset, they go with it."; label = "Back up now"; }
   box.parentNode.className = "backupwrap" + (st.due ? " due" : "");
   box.innerHTML = '<span class="when">' + when + (why ? '<span class="why">' + why + '</span>' : "") + "</span>" +
     '<span class="bkbtns">' + (d.shifts.length ? '<button class="btn small" type="button" id="bkNow">' + label + '</button>' : "") +
-    '<button class="btn small ghost" type="button" id="bkRestore">Restore</button></span>' +
+    (d.shifts.length ? '<button class="btn small ghost" type="button" id="bkRestore">Restore</button>' : "") + '</span>' +
     '<input type="file" id="bkFile" accept=".json,application/json" class="sr" aria-label="Choose a backup file">' +
     '<span class="msg" id="bkMsg" role="status"></span>';
   var b = document.getElementById("bkNow"); if (b) b.onclick = doBackup;
-  document.getElementById("bkRestore").onclick = function () { document.getElementById("bkFile").click(); };
+  var rb = document.getElementById("bkRestore"); if (rb) rb.onclick = function () { document.getElementById("bkFile").click(); };
   document.getElementById("bkFile").onchange = function (e) { var f = e.target.files[0]; if (f) doRestore(f); e.target.value = ""; };
 }
 function bkMsg(t) { var m = document.getElementById("bkMsg"); if (m) m.textContent = t; }
@@ -170,7 +228,7 @@ function doRestore(file) {
     if (!data || typeof data !== "object" || (data.kind !== APP.kind && !legacy) || !Array.isArray(data.shifts)) { bkMsg("This file is not a backup of this tip log."); return; }
     if (+data.format > APP.format) { bkMsg("This backup comes from a newer version of the site. Reload the page, then try again."); return; }
     data = migrate({ version: +data.format || 1, shifts: data.shifts, deleted: data.deleted, rules: data.rules, settings: data.settings });
-    var d = Store.get(), gone = {}, byId = {}, added = 0, updated = 0, skipped = 0;
+    var d = Store.get(), gone = {}, byId = {}, added = 0, updated = 0, skipped = 0, emptyPhone = !d.shifts.length;
     d.deleted.concat(data.deleted).forEach(function (id) { gone[id] = true; });
     d.deleted = Object.keys(gone);
     d.shifts = d.shifts.filter(function (s) { return !gone[s.id]; });
@@ -180,7 +238,9 @@ function doRestore(file) {
       if (!(s.id in byId)) { byId[s.id] = d.shifts.length; d.shifts.push(s); added++; }
       else if (s.updated > d.shifts[byId[s.id]].updated) { d.shifts[byId[s.id]] = s; updated++; }
     });
-    if (!d.rules && data.rules) d.rules = data.rules;
+    // The rule and week start of the file are taken when this phone has not set its own (example rule, empty log); otherwise this phone's choice wins.
+    if (data.rules && !d.rulesEdited) { d.rules = data.rules; d.rulesEdited = true; }
+    if (emptyPhone) d.settings.weekStart = data.settings.weekStart;
     if (!d.settings.wage && data.settings.wage) d.settings.wage = data.settings.wage;
     if (!d.lastBackup) d.lastBackup = new Date().toISOString();
     if (!Store.save()) { bkMsg("This browser would not save the restored shifts (private mode, or storage full)."); return; }
