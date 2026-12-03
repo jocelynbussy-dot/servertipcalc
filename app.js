@@ -140,11 +140,23 @@ function ruleEditor(box, onChange) {
     edited(); if (k === "base") draw(); onChange();
   };
   box.onclick = function (e) {
-    var role = e.target.getAttribute("data-role"), del = e.target.getAttribute("data-del");
-    if (role) tipRules().push({ who: role, pct: TIPOUT.roles[role][0], base: TIPOUT.roles[role][1] });
-    else if (del != null) tipRules().splice(+del, 1);
+    var btn = e.target.closest ? e.target.closest("button") : e.target; if (!btn) return;
+    var role = btn.getAttribute("data-role"), del = btn.getAttribute("data-del"), show = -1, note = "";
+    if (role) {
+      // A role already in the rule is not added twice: its line is shown instead (Jocelyn, 03.12.2026: "rien ne se passe").
+      show = tipRules().map(function (r) { return r.who; }).indexOf(role);
+      if (show >= 0) note = role + " is already in your rule: change its percent here.";
+      else { tipRules().push({ who: role, pct: TIPOUT.roles[role][0], base: TIPOUT.roles[role][1] }); show = tipRules().length - 1; note = role + " added: check the percent."; }
+    } else if (del != null) tipRules().splice(+del, 1);
     else return;
     edited(); draw(); onChange();
+    if (show >= 0) {
+      var row = box.querySelectorAll(".rule")[show], m = document.createElement("p");
+      m.className = "rulenote"; m.setAttribute("role", "status"); m.textContent = note;
+      row.parentNode.insertBefore(m, row.nextSibling); row.className += " flash";
+      row.scrollIntoView({ block: "center" });
+      var p = row.querySelector('[data-k="pct"]'); if (p) p.focus({ preventScroll: true });
+    }
   };
   draw();
   return { draw: draw };
