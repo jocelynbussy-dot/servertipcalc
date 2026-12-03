@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server Tip Tracker: Log Your Tips, Tip Out and Hourly Pay</title>
 <meta name="description" content="Free tip tracker for servers and bartenders. Log each shift in seconds, see your tips by week and month and your real hourly pay. No account, no subscription, your log stays on your phone.">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <!-- appli -->
 <meta name="theme-color" content="#173a2c">
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,7 +23,7 @@
 </header>
 <div class="backupwrap"><div class="backup" id="backupbar"></div></div>
 <main>
-<h1>Server tip tracker</h1>
+<div class="hero"><h1>Server tip tracker</h1><svg class="welcome" id="welcome" viewBox="0 0 96 80" aria-hidden="true" focusable="false"><rect x="10" y="8" width="52" height="64" rx="6" class="pad"/><line x1="20" y1="24" x2="52" y2="24" class="ln"/><line x1="20" y1="36" x2="46" y2="36" class="ln"/><line x1="20" y1="48" x2="50" y2="48" class="ln"/><rect x="58" y="52" width="10" height="16" rx="2" class="b1"/><rect x="71" y="40" width="10" height="28" rx="2" class="b2"/><rect x="84" y="28" width="10" height="40" rx="2" class="b3"/><circle cx="72" cy="20" r="12" class="coin"/><text x="72" y="25" class="coint">$</text></svg></div>
 <p class="lead">Log tonight in three steps: tips, tip out, hours. Your week and your hourly pay add up on their own. No account, no subscription: your log stays on your phone.</p>
 
 <div class="weekstrip" id="weekStrip" hidden></div>
@@ -81,6 +81,7 @@
   <button class="btn small ghost" type="button" id="inviteHide">Done, hide this</button>
 </div>
 
+<figure class="weekfig" id="weekFig" hidden><figcaption class="weekcap" id="weekCap"></figcaption><div id="weekChart"></div><p class="sr" id="weekText"></p></figure>
 <div class="stats" id="stats"></div>
 <div class="ad-slot" data-slot="result" aria-hidden="true"></div>
 
@@ -112,7 +113,7 @@
 </main>
 <footer>Free tools for servers and bartenders. Figures are for your own records, not payroll or tax advice. <a href="tip-out-calculator/">Tip out calculator</a> · <a href="hourly-wage/">Hourly pay calculator</a></footer>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 var editing = null, justSaved = 0;
 function $(id) { return document.getElementById(id); }
@@ -160,6 +161,8 @@ function draw() {
   $("restoreLine").hidden = shifts.length > 0;
   $("stats").innerHTML = statCard("This week <small>(since " + shortDay(thisWeek) + ")</small>", wk) +
     statCard(monthName(thisMonth), sum(shifts.filter(function (s) { return s.date.slice(0, 7) === thisMonth; })));
+  drawWeekChart(shifts, thisWeek);
+  $("welcome").style.display = shifts.length ? "none" : "";
   var weeks = {}, months = {};
   shifts.forEach(function (s) {
     var w = weekKey(s.date, ws), m = s.date.slice(0, 7);
@@ -180,6 +183,20 @@ function draw() {
     var sa = $("showAll"); if (sa) sa.onclick = function () { window.showAll = true; draw(); };
   }
   drawInvite();
+}
+// Week chart (03.12.2026): one bar per day of the current week, from the same sum() as the "This week" card.
+function drawWeekChart(shifts, weekStart) {
+  var start = parseDay(weekStart), days = [], all = [], now = today();
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), key = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    var list = shifts.filter(function (s) { return s.date === key; }), t = sum(list); all = all.concat(list);
+    days.push({ label: d.toLocaleDateString("en-US", { weekday: "short" }), long: d.toLocaleDateString("en-US", { weekday: "long" }), total: cents(t.total), n: t.n, today: key === now });
+  }
+  $("weekFig").hidden = !all.length;
+  if (!all.length) return;
+  $("weekCap").textContent = "Your week, day by day (take home, rounded to the dollar)";
+  $("weekChart").innerHTML = weekChartSvg(days);
+  $("weekText").textContent = days.filter(function (d) { return d.n; }).map(function (d) { return d.long + ": " + money(d.total); }).join(". ") + ".";
 }
 function drawInvite() {
   var d = Store.get(), standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
@@ -209,7 +226,7 @@ function calcTip() {
   drawRuleSum();
   if (!tips && !sales) { $("tipRes").innerHTML = '<span class="note">Your tip out appears here once your tips and sales are in.</span>'; return; }
   var keep = cents(tips - t.out);
-  $("tipRes").innerHTML = '<div class="sub">Tip out: ' + money(t.out) + '</div>' +
+  $("tipRes").innerHTML = '<div class="sub">Tip out: ' + money(t.out) + '</div>' + (t.missing ? "" : splitBarHtml(tips, keep, t.lines)) +
     (t.lines.length ? "<ul>" + t.lines.map(function (l) { return "<li>" + tipLineText(l, true) + "</li>"; }).join("") + "</ul>" : "") +
     (t.missing ? '<div class="warn">Enter your ' + (t.lines.some(function (l) { return l.missing && l.base === "alc"; }) ? (t.lines.some(function (l) { return l.missing && l.base === "sales"; }) ? "sales and alcohol sales" : "alcohol sales") : "sales") + ' to finish the tip out.</div>' : tips ? '<p class="note" style="margin:6px 0 0">You keep <b>' + money(keep) + '</b> of ' + money(tips) + ' in tips. This tip out is saved with your shift.</p>' : "") +
     (keep < 0 ? '<div class="warn">Your tip out is more than your tips. Check your sales and your percentages.</div>' : "");
